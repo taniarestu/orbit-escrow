@@ -46,3 +46,22 @@ export async function balances(pub){
   const a=await server.loadAccount(pub);
   return a.balances.map(b=>({asset:b.asset_type,amount:b.balance}));
 }
+
+// Split a total budget into milestone escrows. Percentages must sum to 100;
+// rounding remainder goes to the last milestone so the parts sum exactly.
+export function planMilestones(totalXLM, splits){
+  const total=Number(totalXLM);
+  if(!(total>0)) throw new Error('total must be positive');
+  if(!Array.isArray(splits)||splits.length===0) throw new Error('splits required');
+  const pct=splits.reduce((s,x)=>s+Number(x.percent),0);
+  if(Math.abs(pct-100)>1e-9) throw new Error('percents must sum to 100');
+  let allocated=0;
+  return splits.map((s,i)=>{
+    if(!s.label) throw new Error('milestone label required');
+    const last=i===splits.length-1;
+    const amount=last? +(total-allocated).toFixed(7) : +(total*Number(s.percent)/100).toFixed(7);
+    allocated=+(allocated+amount).toFixed(7);
+    if(!(amount>0)) throw new Error('milestone amount must be positive');
+    return {label:String(s.label).slice(0,28), percent:Number(s.percent), amount:String(amount)};
+  });
+}

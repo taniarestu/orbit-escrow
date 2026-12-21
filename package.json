@@ -1,1 +1,22 @@
-{"name":"orbit-escrow","version":"0.1.0","type":"module","private":true,"scripts":{"test":"node --test","demo":"node src/demo.js","start":"node src/server.js"},"dependencies":{"@stellar/stellar-sdk":"^13.0.0"}}
+{
+  "name": "orbit-escrow",
+  "version": "0.2.0",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/demo.js",
+    "start": "node src/server.js",
+    "demo:reclaim": "node src/demo-reclaim.js"
+  },
+  "dependencies": {
+    "@stellar/stellar-sdk": "^13.0.0"
+  },
+  "license": "MIT",
+  "description": "Milestone escrow for freelancers and AI agents, enforced by Stellar claimable balances",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/taniarestu/orbit-escrow.git"
+  },
+  "homepage": "https://github.com/taniarestu/orbit-escrow"
+}

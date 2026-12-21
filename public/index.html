@@ -1,9 +1,56 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>OrbitEscrow, milestone escrow on Stellar</title>
-<style>body{font-family:system-ui;margin:0;background:#0b1020;color:#eef}main{max-width:760px;margin:auto;padding:48px 20px}h1{font-size:44px}.card{background:#151c36;border:1px solid #2a3766;border-radius:16px;padding:20px;margin:18px 0}a{color:#8fd3ff}code{word-break:break-all}</style>
-<main><h1>OrbitEscrow</h1><p>Milestone escrow for freelancers and AI agents, enforced by Stellar claimable balances. The worker can claim before the deadline, the payer automatically reclaims after it. No custodian, no contract deployment, fees under a cent.</p>
-<div class="card"><h2>Live testnet proof</h2><div id="proof">Loading…</div></div>
-<div class="card"><h2>How it works</h2><ol><li>Payer locks XLM in a claimable balance naming the worker and a deadline.</li><li>Worker delivers and claims before the deadline.</li><li>If nobody claims, the payer reclaims after the deadline, enforced by the ledger predicate.</li></ol></div>
-<script>fetch('/proof.json').then(r=>r.json()).then(p=>{document.getElementById('proof').innerHTML=
-`<p>Amount: <b>${p.amountXLM} XLM</b> on ${p.network}</p><p>Escrow tx: <a href="${p.explorer}"><code>${p.escrowTx}</code></a></p><p>Claim tx: <code>${p.claimTx}</code></p><p>Balance ID: <code>${p.balanceId}</code></p>`})</script>
+<title>OrbitEscrow — milestone escrow on Stellar</title>
+<style>
+:root{--bg:#0b1020;--card:#151c36;--line:#2a3766;--txt:#eef2ff;--mut:#aab6e8;--acc:#8fd3ff}
+*{box-sizing:border-box}body{font-family:system-ui;margin:0;background:radial-gradient(900px 500px at 70% -10%,#1d2a5e,var(--bg));color:var(--txt)}
+main{max-width:800px;margin:auto;padding:56px 20px 72px}h1{font-size:52px;margin:0 0 8px;letter-spacing:-1px}
+.sub{color:var(--mut);font-size:18px;line-height:1.55}.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px;margin:20px 0}
+a{color:var(--acc)}code{word-break:break-all;font-size:13px}.row{display:flex;gap:12px;flex-wrap:wrap}
+input{background:#0e1530;border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:10px 12px;font-size:16px;width:140px}
+label{color:var(--mut);font-size:13px;display:block;margin-bottom:6px}.out{font-size:17px;line-height:1.9}
+.badge{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:3px 12px;color:var(--acc);font-size:13px;margin-bottom:14px}
+</style>
+<main>
+<span class="badge">Stellar Hacks: Full Orbit · testnet verified</span>
+<h1>OrbitEscrow</h1>
+<p class="sub">Milestone escrow for freelancers and AI agents, enforced by Stellar claimable balances.
+The worker claims before the deadline; if nobody claims, the payer reclaims after it.
+No custodian, no contract deployment, fees under a cent.</p>
+
+<div class="card"><h2>Plan your milestones</h2>
+<div class="row">
+<div><label>Total budget (XLM)</label><input id="total" type="number" value="1000" min="1"></div>
+<div><label>Design %</label><input id="p1" type="number" value="30" min="0" max="100"></div>
+<div><label>Build %</label><input id="p2" type="number" value="50" min="0" max="100"></div>
+<div><label>Ship %</label><input id="p3" type="number" value="20" min="0" max="100"></div>
+</div><p class="out" id="plan"></p>
+<p class="sub">Each milestone becomes its own claimable-balance escrow with its own deadline.</p></div>
+
+<div class="card"><h2>Live testnet proof — worker claims</h2><div id="proof">Loading…</div></div>
+<div class="card"><h2>Live testnet proof — payer reclaims after deadline</h2><div id="reclaim">Loading…</div></div>
+
+<div class="card"><h2>How it works</h2><ol>
+<li>Payer locks XLM in a claimable balance naming the worker and a deadline.</li>
+<li>Worker delivers and claims before the deadline.</li>
+<li>If nobody claims, the payer reclaims after the deadline — enforced by the ledger predicate, not a server.</li>
+</ol><p>Run it yourself: <code>npm install &amp;&amp; npm run demo</code></p></div>
+<script>
+const $=id=>document.getElementById(id);
+function plan(){const t=+$('total').value||0,ps=[+$('p1').value||0,+$('p2').value||0,+$('p3').value||0];
+ const s=ps.reduce((a,b)=>a+b,0);
+ $('plan').innerHTML=s!==100?`<span style="color:#ffb3b3">Percents sum to ${s}%, adjust to 100%.</span>`:
+ ['Design','Build','Ship'].map((n,i)=>`${n}: <b>${(t*ps[i]/100).toLocaleString()} XLM</b>`).join(' · ');}
+['total','p1','p2','p3'].forEach(id=>$(id).addEventListener('input',plan));plan();
+const link=h=>`https://stellar.expert/explorer/testnet/tx/${h}`;
+fetch('/proof.json').then(r=>r.json()).then(p=>{$('proof').innerHTML=
+`<p>Amount: <b>${p.amountXLM} XLM</b> on ${p.network}</p>
+<p>Escrow tx: <a href="${link(p.escrowTx)}"><code>${p.escrowTx}</code></a></p>
+<p>Claim tx: <a href="${link(p.claimTx)}"><code>${p.claimTx}</code></a></p>
+<p>Balance ID: <code>${p.balanceId}</code></p>`});
+fetch('/proof-reclaim.json').then(r=>r.json()).then(p=>{$('reclaim').innerHTML=
+`<p>Amount: <b>${p.amountXLM} XLM</b> on ${p.network}, deadline passed unclaimed</p>
+<p>Escrow tx: <a href="${link(p.escrowTx)}"><code>${p.escrowTx}</code></a></p>
+<p>Reclaim tx: <a href="${link(p.reclaimTx)}"><code>${p.reclaimTx}</code></a></p>
+<p>Balance ID: <code>${p.balanceId}</code></p>`});
+</script>
 </main></html>
