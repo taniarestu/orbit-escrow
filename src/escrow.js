@@ -65,3 +65,26 @@ export function planMilestones(totalXLM, splits){
     return {label:String(s.label).slice(0,28), percent:Number(s.percent), amount:String(amount)};
   });
 }
+
+// Which side may take the funds right now, given the escrow deadline (unix s).
+export function escrowPhase(deadline, now=Date.now()/1000){
+  if(!(Number(deadline)>0)) throw new Error('deadline must be positive');
+  return now < Number(deadline) ? 'worker-claimable' : 'payer-reclaimable';
+}
+export function isValidBalanceId(id){
+  return typeof id==='string' && /^[0-9a-f]{72}$/i.test(id);
+}
+// Live status of an escrow on Horizon. A settled escrow no longer exists as a
+// claimable balance, so a 404 means claimed or reclaimed already.
+export async function getEscrowStatus(balanceId){
+  if(!isValidBalanceId(balanceId)) throw new Error('invalid balance id');
+  const r=await fetch(`${HORIZON}/claimable_balances/${balanceId}`);
+  if(r.status===404) return {balanceId, exists:false, phase:'settled'};
+  if(!r.ok) throw new Error('horizon '+r.status);
+  const b=await r.json();
+  const claimants=(b.claimants||[]).map(c=>({destination:c.destination, predicate:c.predicate}));
+  const abs=JSON.stringify(claimants).match(/"abs_before":"(\d+)"/);
+  const deadline=abs?Number(abs[1]):null;
+  return {balanceId, exists:true, amount:b.amount, asset:b.asset, sponsor:b.sponsor,
+    claimants, deadline, phase:deadline?escrowPhase(deadline):'unknown'};
+}

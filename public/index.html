@@ -29,6 +29,12 @@ No custodian, no contract deployment, fees under a cent.</p>
 <div class="card"><h2>Live testnet proof — worker claims</h2><div id="proof">Loading…</div></div>
 <div class="card"><h2>Live testnet proof — payer reclaims after deadline</h2><div id="reclaim">Loading…</div></div>
 
+<div class="card"><h2>Check an escrow</h2>
+<p class="sub">Paste a claimable-balance ID to see its live state on Stellar testnet (Horizon).</p>
+<div class="row"><input id="bid" style="flex:1;min-width:260px" placeholder="balance ID (72 hex)">
+<button id="check" style="background:#1d2a5e;color:var(--txt);border:1px solid var(--line);border-radius:10px;padding:10px 18px;font-size:16px;cursor:pointer">Check</button></div>
+<p class="out" id="status"></p></div>
+
 <div class="card"><h2>How it works</h2><ol>
 <li>Payer locks XLM in a claimable balance naming the worker and a deadline.</li>
 <li>Worker delivers and claims before the deadline.</li>
@@ -42,15 +48,28 @@ function plan(){const t=+$('total').value||0,ps=[+$('p1').value||0,+$('p2').valu
  ['Design','Build','Ship'].map((n,i)=>`${n}: <b>${(t*ps[i]/100).toLocaleString()} XLM</b>`).join(' · ');}
 ['total','p1','p2','p3'].forEach(id=>$(id).addEventListener('input',plan));plan();
 const link=h=>`https://stellar.expert/explorer/testnet/tx/${h}`;
-fetch('/proof.json').then(r=>r.json()).then(p=>{$('proof').innerHTML=
+fetch('proof.json').then(r=>r.json()).then(p=>{$('proof').innerHTML=
 `<p>Amount: <b>${p.amountXLM} XLM</b> on ${p.network}</p>
 <p>Escrow tx: <a href="${link(p.escrowTx)}"><code>${p.escrowTx}</code></a></p>
 <p>Claim tx: <a href="${link(p.claimTx)}"><code>${p.claimTx}</code></a></p>
 <p>Balance ID: <code>${p.balanceId}</code></p>`});
-fetch('/proof-reclaim.json').then(r=>r.json()).then(p=>{$('reclaim').innerHTML=
+fetch('proof-reclaim.json').then(r=>r.json()).then(p=>{$('reclaim').innerHTML=
 `<p>Amount: <b>${p.amountXLM} XLM</b> on ${p.network}, deadline passed unclaimed</p>
 <p>Escrow tx: <a href="${link(p.escrowTx)}"><code>${p.escrowTx}</code></a></p>
 <p>Reclaim tx: <a href="${link(p.reclaimTx)}"><code>${p.reclaimTx}</code></a></p>
 <p>Balance ID: <code>${p.balanceId}</code></p>`});
+
+$('check').addEventListener('click',async()=>{
+ const id=$('bid').value.trim();const out=$('status');
+ if(!/^[0-9a-f]{72}$/i.test(id)){out.innerHTML='<span style="color:#ffb3b3">Balance ID must be 72 hex characters.</span>';return}
+ out.textContent='Checking Horizon…';
+ try{const r=await fetch('https://horizon-testnet.stellar.org/claimable_balances/'+id);
+  if(r.status===404){out.innerHTML='Settled — this escrow was already claimed or reclaimed.';return}
+  const b=await r.json();const m=JSON.stringify(b.claimants).match(/"abs_before":"(\d+)"/);
+  const phase=m?(Date.now()/1000<+m[1]?'worker-claimable (before deadline)':'payer-reclaimable (deadline passed)'):'unknown';
+  out.innerHTML=`Amount: <b>${b.amount} ${b.asset}</b> · Phase: <b>${phase}</b>`+
+   (m?`<br>Deadline: ${new Date(+m[1]*1000).toISOString()}`:'')+
+   b.claimants.map(c=>`<br>Claimant: <code>${c.destination}</code>`).join('');
+ }catch(e){out.textContent='Horizon unreachable: '+e.message}});
 </script>
 </main></html>

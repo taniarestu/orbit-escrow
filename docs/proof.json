@@ -1,0 +1,11 @@
+{
+  "network": "testnet",
+  "payer": "GD5Q2VIRGEHHAGYJSGJN34GZUKATZM3HOWMZOIGFOTCSYXWCORJJKSQ2",
+  "worker": "GAPLMCYCXT26YA5SJVTMSUMYV4CR4A6KLPPRZLX6FWPLACTVAH4MXRFZ",
+  "amountXLM": "25",
+  "deadline": 1798379615,
+  "escrowTx": "cf846d51bbc51039331ffbb1703aa7c811611b2980fa04448bec1dc431cf4317",
+  "balanceId": "00000000c965930f7c93bd269d597285d949c444ca00648a5979da0af1d114a130e2fa52",
+  "claimTx": "7f5e85d97ae46604ed64527419f60840d8c59163cf9262a979ffefd0c19d64f5",
+  "explorer": "https://stellar.expert/explorer/testnet/tx/cf846d51bbc51039331ffbb1703aa7c811611b2980fa04448bec1dc431cf4317"
+}

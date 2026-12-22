@@ -7,6 +7,9 @@ is no custodian, no contract to deploy, and fees are a fraction of a cent.
 
 Built for **Stellar Hacks: Full Orbit** (payments + agent payments).
 
+**Live demo:** https://taniarestu.github.io/orbit-escrow/ — milestone planner,
+live testnet proof, and an escrow status checker against Horizon.
+
 ## The problem
 
 Paying a freelancer or an AI agent for a milestone is a trust standoff: pay
@@ -42,10 +45,11 @@ funds return automatically. No custody of agent keys, no stuck balances.
 
 ```bash
 npm install
-npm test             # 4 unit tests: predicates, validation, milestone splits
+npm test             # 6 unit tests: predicates, validation, milestone splits, phases
 npm run demo         # testnet: friendbot accounts, lock 25 XLM, worker claims
 npm run demo:reclaim # testnet: lock 10 XLM, deadline passes, payer reclaims
 npm start            # UI at http://localhost:4173 with live testnet proof
+npm run status -- <balanceId>  # live escrow phase from Horizon (settled/worker/payer)
 ```
 
 No environment variables or secrets needed. The demos create throwaway
@@ -66,7 +70,9 @@ https://stellar.expert/explorer/testnet
 ## Code map
 
 - `src/escrow.js` — validation, claimant predicates, `createEscrow`,
-  `claimEscrow`, `planMilestones` (pure, unit-tested)
+  `claimEscrow`, `planMilestones`, `escrowPhase`, `getEscrowStatus` (unit-tested)
+- `src/status.js` — CLI escrow status checker
+- `docs/` — GitHub Pages build of the UI (same page as `public/`)
 - `src/demo.js` / `src/demo-reclaim.js` — end-to-end testnet flows that
   write the proof files
 - `src/server.js` + `public/index.html` — zero-dependency UI showing the

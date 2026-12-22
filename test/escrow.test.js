@@ -29,3 +29,17 @@ test('validateEscrow rejects malformed keys',()=>{
   assert.throws(()=>validateEscrow({payer:'nope',worker,amount:'1',deadline:Date.now()/1000+60}));
   assert.throws(()=>validateEscrow({payer,worker:'GSHORT',amount:'1',deadline:Date.now()/1000+60}));
 });
+
+import { escrowPhase, isValidBalanceId } from '../src/escrow.js';
+test('escrowPhase flips at the deadline',()=>{
+  assert.equal(escrowPhase(2000,1999),'worker-claimable');
+  assert.equal(escrowPhase(2000,2000),'payer-reclaimable');
+  assert.equal(escrowPhase(2000,2001),'payer-reclaimable');
+  assert.throws(()=>escrowPhase(0,1));
+});
+test('isValidBalanceId accepts 72-hex only',()=>{
+  assert.ok(isValidBalanceId('00000000c965930f7c93bd269d597285d949c444ca00648a5979da0af1d114a130e2fa52'));
+  assert.equal(isValidBalanceId('xyz'),false);
+  assert.equal(isValidBalanceId(''),false);
+  assert.equal(isValidBalanceId(undefined),false);
+});

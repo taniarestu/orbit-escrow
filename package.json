@@ -1,13 +1,14 @@
 {
   "name": "orbit-escrow",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "type": "module",
   "private": true,
   "scripts": {
     "test": "node --test",
     "demo": "node src/demo.js",
     "start": "node src/server.js",
-    "demo:reclaim": "node src/demo-reclaim.js"
+    "demo:reclaim": "node src/demo-reclaim.js",
+    "status": "node src/status.js"
   },
   "dependencies": {
     "@stellar/stellar-sdk": "^13.0.0"
@@ -18,5 +19,5 @@
     "type": "git",
     "url": "https://github.com/taniarestu/orbit-escrow.git"
   },
-  "homepage": "https://github.com/taniarestu/orbit-escrow"
+  "homepage": "https://taniarestu.github.io/orbit-escrow/"
 }
