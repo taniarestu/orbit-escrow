@@ -43,3 +43,21 @@ test('isValidBalanceId accepts 72-hex only',()=>{
   assert.equal(isValidBalanceId(''),false);
   assert.equal(isValidBalanceId(undefined),false);
 });
+
+import { pickBalanceId } from '../src/escrow.js';
+test('pickBalanceId matches sponsor, amount and worker',()=>{
+  const recs=[
+    {id:'a'.repeat(72),sponsor:'OTHER',amount:'25.0000000',claimants:[{destination:worker}]},
+    {id:'b'.repeat(72),sponsor:payer,amount:'25.0000000',claimants:[{destination:worker},{destination:payer}]},
+    {id:'c'.repeat(72),sponsor:payer,amount:'10.0000000',claimants:[{destination:worker}]},
+  ];
+  assert.equal(pickBalanceId(recs,{sponsor:payer,amount:'25',worker}),'b'.repeat(72));
+  assert.throws(()=>pickBalanceId(recs,{sponsor:payer,amount:'99',worker}));
+});
+test('validateEscrow rejects over-precise amounts, planMilestones rejects bad percents',()=>{
+  const d=Date.now()/1000+3600;
+  assert.throws(()=>validateEscrow({payer,worker,amount:'1.00000001',deadline:d}));
+  assert.throws(()=>validateEscrow({payer,worker,amount:'1e3',deadline:d}));
+  assert.throws(()=>planMilestones('100',[{label:'a',percent:-10},{label:'b',percent:110}]));
+  assert.throws(()=>planMilestones('100',[{label:'a',percent:0},{label:'b',percent:100}]));
+});

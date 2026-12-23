@@ -45,7 +45,7 @@ funds return automatically. No custody of agent keys, no stuck balances.
 
 ```bash
 npm install
-npm test             # 6 unit tests: predicates, validation, milestone splits, phases
+npm test             # 8 unit tests: predicates, validation, milestone splits, phases
 npm run demo         # testnet: friendbot accounts, lock 25 XLM, worker claims
 npm run demo:reclaim # testnet: lock 10 XLM, deadline passes, payer reclaims
 npm start            # UI at http://localhost:4173 with live testnet proof

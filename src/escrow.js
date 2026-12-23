@@ -5,8 +5,8 @@ export function validateEscrow({payer,worker,amount,deadline}){
   if(!StellarSdk.StrKey.isValidEd25519PublicKey(payer)) throw new Error('invalid payer');
   if(!StellarSdk.StrKey.isValidEd25519PublicKey(worker)) throw new Error('invalid worker');
   if(payer===worker) throw new Error('payer and worker must differ');
-  if(!(Number(amount)>0)) throw new Error('amount must be positive');
-  if(!(deadline>Date.now()/1000)) throw new Error('deadline must be in the future');
+  if(!/^\d+(\.\d{1,7})?$/.test(String(amount)) || !(Number(amount)>0)) throw new Error('amount must be positive with at most 7 decimals');
+  if(!Number.isFinite(Number(deadline)) || !(deadline>Date.now()/1000)) throw new Error('deadline must be in the future');
 }
 export function buildClaimants({payer,worker,deadline}){
   const t=String(Math.floor(deadline));
@@ -30,10 +30,20 @@ export async function createEscrow({payerKeys,worker,amount,deadline,memo}){
   tx.sign(payerKeys);
   const res=await server.submitTransaction(tx);
   const cbs=await server.claimableBalances().claimant(worker).limit(10).order('desc').call();
-  const balanceId=cbs.records[0]?.id;
+  const balanceId=pickBalanceId(cbs.records,{sponsor:payerKeys.publicKey(),amount,worker});
   return {hash:res.hash,balanceId,ledger:res.ledger};
 }
+// Pick the escrow just created out of the worker's claimable balances by
+// sponsor + amount + claimant, not blindly the newest record.
+export function pickBalanceId(records,{sponsor,amount,worker}){
+  const want=Number(amount).toFixed(7);
+  const hit=(records||[]).find(r=>r.sponsor===sponsor && Number(r.amount).toFixed(7)===want
+    && (r.claimants||[]).some(c=>c.destination===worker));
+  if(!hit) throw new Error('created escrow not found on Horizon yet');
+  return hit.id;
+}
 export async function claimEscrow({workerKeys,balanceId}){
+  if(!isValidBalanceId(balanceId)) throw new Error('invalid balance id');
   const acct=await server.loadAccount(workerKeys.publicKey());
   const tx=new StellarSdk.TransactionBuilder(acct,{fee:StellarSdk.BASE_FEE,networkPassphrase:StellarSdk.Networks.TESTNET})
     .addOperation(StellarSdk.Operation.claimClaimableBalance({balanceId}))
@@ -53,6 +63,7 @@ export function planMilestones(totalXLM, splits){
   const total=Number(totalXLM);
   if(!(total>0)) throw new Error('total must be positive');
   if(!Array.isArray(splits)||splits.length===0) throw new Error('splits required');
+  if(splits.some(x=>!Number.isFinite(Number(x.percent))||Number(x.percent)<=0)) throw new Error('percents must be positive');
   const pct=splits.reduce((s,x)=>s+Number(x.percent),0);
   if(Math.abs(pct-100)>1e-9) throw new Error('percents must sum to 100');
   let allocated=0;
