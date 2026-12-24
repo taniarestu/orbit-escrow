@@ -61,3 +61,20 @@ test('validateEscrow rejects over-precise amounts, planMilestones rejects bad pe
   assert.throws(()=>planMilestones('100',[{label:'a',percent:-10},{label:'b',percent:110}]));
   assert.throws(()=>planMilestones('100',[{label:'a',percent:0},{label:'b',percent:100}]));
 });
+
+import { describeStatus } from '../src/escrow.js';
+test('describeStatus summarises open, expired and settled escrows',()=>{
+  const open=describeStatus({exists:true,amount:'25.0000000',deadline:2000000000},1999999000);
+  assert.match(open.summary,/worker can claim 25 XLM/);
+  assert.equal(open.secondsRemaining,1000);
+  assert.equal(open.deadlineISO,new Date(2000000000*1000).toISOString());
+  const expired=describeStatus({exists:true,amount:'10.0000000',deadline:2000000000},2000000001);
+  assert.match(expired.summary,/payer can reclaim 10 XLM/);
+  assert.equal(expired.secondsRemaining,0);
+  assert.match(describeStatus({exists:false}).summary,/Settled/);
+});
+test('describeStatus tolerates a missing deadline',()=>{
+  const s=describeStatus({exists:true,amount:'5.0000000',deadline:null},1000);
+  assert.match(s.summary,/deadline unknown/);
+  assert.equal(s.deadlineISO,null);
+});

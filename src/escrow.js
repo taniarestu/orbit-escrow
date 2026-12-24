@@ -90,12 +90,27 @@ export function isValidBalanceId(id){
 export async function getEscrowStatus(balanceId){
   if(!isValidBalanceId(balanceId)) throw new Error('invalid balance id');
   const r=await fetch(`${HORIZON}/claimable_balances/${balanceId}`);
-  if(r.status===404) return {balanceId, exists:false, phase:'settled'};
+  if(r.status===404) return {balanceId, exists:false, phase:'settled', ...describeStatus({exists:false})};
   if(!r.ok) throw new Error('horizon '+r.status);
   const b=await r.json();
   const claimants=(b.claimants||[]).map(c=>({destination:c.destination, predicate:c.predicate}));
   const abs=JSON.stringify(claimants).match(/"abs_before":"(\d+)"/);
   const deadline=abs?Number(abs[1]):null;
-  return {balanceId, exists:true, amount:b.amount, asset:b.asset, sponsor:b.sponsor,
+  const status={balanceId, exists:true, amount:b.amount, asset:b.asset, sponsor:b.sponsor,
     claimants, deadline, phase:deadline?escrowPhase(deadline):'unknown'};
+  return {...status, ...describeStatus(status)};
+}
+// Human-readable one-liner plus deadline fields, so a judge or agent reading
+// the status output does not have to decode predicates or unix timestamps.
+export function describeStatus(status, now=Date.now()/1000){
+  if(!status || status.exists===false)
+    return {summary:'Settled: this escrow was already claimed or reclaimed.', deadlineISO:null, secondsRemaining:null};
+  const deadline=Number(status.deadline)||null;
+  const deadlineISO=deadline?new Date(deadline*1000).toISOString():null;
+  const secondsRemaining=deadline?Math.max(0,Math.floor(deadline-now)):null;
+  const amount=status.amount?`${Number(status.amount)} XLM`:'funds';
+  const summary=!deadline ? `Open: ${amount} locked, deadline unknown.`
+    : now<deadline ? `Open: worker can claim ${amount} before ${deadlineISO}.`
+    : `Expired: payer can reclaim ${amount} (deadline was ${deadlineISO}).`;
+  return {summary, deadlineISO, secondsRemaining};
 }
